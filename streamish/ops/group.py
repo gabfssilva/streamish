@@ -3,7 +3,6 @@
 import asyncio
 from collections import deque
 from collections.abc import (
-    AsyncGenerator,
     AsyncIterable,
     AsyncIterator,
     Callable,
@@ -13,7 +12,7 @@ from collections.abc import (
 from contextlib import suppress
 from typing import overload
 
-from streamish._util import ensure_async_iterator, is_async_iterable
+from streamish._util import close_source, ensure_async_iterator, is_async_iterable
 
 __all__ = ["batch", "window", "partition", "partition_async"]
 
@@ -181,8 +180,7 @@ async def _batch_timeout[T](
     finally:
         reader.cancel()
         await asyncio.gather(reader, return_exceptions=True)
-        if isinstance(source, AsyncGenerator):
-            await source.aclose()
+        await close_source(source)
 
 
 @overload

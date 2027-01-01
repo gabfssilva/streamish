@@ -104,6 +104,22 @@ async def test_merge_close_stops_sources() -> None:
     assert produced == []
 
 
+@pytest.mark.parametrize("order", [1, -1])
+async def test_merge_closes_while_its_source_is_closed(order: int) -> None:
+    # An event loop that shuts down closes all open generators at once.
+    async def numbers() -> AsyncGenerator[int]:
+        try:
+            yield 1
+        finally:
+            await asyncio.sleep(0.01)
+
+    source = numbers()
+    merged = st.merge(source)
+    assert await anext(merged) == 1
+    assert isinstance(merged, AsyncGenerator)
+    await asyncio.gather(*[merged.aclose(), source.aclose()][::order])
+
+
 async def test_merge_source_error_stops_sources() -> None:
     produced: list[str] = []
 

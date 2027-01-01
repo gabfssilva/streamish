@@ -72,6 +72,23 @@ async def test_batch_timeout_close_closes_source() -> None:
     assert closed.is_set()
 
 
+@pytest.mark.parametrize("order", [1, -1])
+async def test_batch_timeout_closes_while_its_source_is_closed(order: int) -> None:
+    # An event loop that shuts down closes all open generators at once.
+    async def numbers() -> AsyncGenerator[int]:
+        try:
+            while True:
+                yield 1
+        finally:
+            await asyncio.sleep(0.01)
+
+    source = numbers()
+    batches = st.batch(2, source, timeout=5)
+    assert await anext(batches) == [1, 1]
+    assert isinstance(batches, AsyncGenerator)
+    await asyncio.gather(*[batches.aclose(), source.aclose()][::order])
+
+
 async def test_batch_timeout_cancel_closes_source() -> None:
     closed = asyncio.Event()
 

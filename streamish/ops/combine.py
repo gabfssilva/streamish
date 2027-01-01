@@ -2,14 +2,13 @@
 
 import asyncio
 from collections.abc import (
-    AsyncGenerator,
     AsyncIterable,
     AsyncIterator,
     Iterable,
     Iterator,
 )
 
-from streamish._util import ensure_async_iterator, is_async_iterable
+from streamish._util import close_source, ensure_async_iterator, is_async_iterable
 
 __all__ = ["zip_", "zip_async", "chain", "chain_async", "interleave", "merge"]
 
@@ -267,8 +266,7 @@ async def merge[T](*iterables: AsyncIterable[T]) -> AsyncIterator[T]:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         for source in sources:
-            if isinstance(source, AsyncGenerator):
-                await source.aclose()
+            await close_source(source)
 
 
 async def _fetch_next[T](source: AsyncIterator[T]) -> T:
